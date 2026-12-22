@@ -1,0 +1,44 @@
+name: Set up Six
+description: Installs Six and restores its cache.
+inputs:
+  version:
+    description: A release tag of PetalNet/six-releases. Set sha256 with it.
+    default: 2026.12.22-74e0655
+  sha256:
+    description: The SHA-256 of that release's six-x86_64-linux.
+    default: c8d2bf496d8ddc85d1cbe4c2297c2671e1e0c810d6ee1f8e8309b160dd64c65b
+  cache:
+    description: Whether to restore Six's results, and save them on the default branch.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+      env:
+        SIX_VERSION: ${{ inputs.version }}
+        SIX_SHA256: ${{ inputs.sha256 }}
+        RUNNER_ENVIRONMENT: ${{ runner.environment }}
+
+    # Whoever saves this cache decides what later builds reuse, so only pushes
+    # to the default branch and manual runs of it save. pull_request_target
+    # also reports the default branch, but may have checked out a fork.
+    - if: inputs.cache == 'true' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          .out/actions
+          .out/store
+          ~/.cache/six
+        key: six-${{ inputs.version }}-${{ hashFiles('**/Cargo.lock', '**/pnpm-lock.yaml', '**/pubspec.lock') }}
+        restore-keys: six-${{ inputs.version }}-
+
+    - if: inputs.cache == 'true' && !(contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          .out/actions
+          .out/store
+          ~/.cache/six
+        key: six-${{ inputs.version }}-${{ hashFiles('**/Cargo.lock', '**/pnpm-lock.yaml', '**/pubspec.lock') }}
+        restore-keys: six-${{ inputs.version }}-
