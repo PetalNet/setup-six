@@ -14,11 +14,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - run: cp test/plan.roc .
+      - uses: ./
+        with:
+          infer: ${{ github.event_name != 'workflow_dispatch' }}
+      - run: |
+          six build hello
+          grep -x 'hello from six' result/log
+
+  # Another machine takes every result from the cache.
+  reuse:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: cp test/plan.roc .
       - uses: ./
       - run: |
-          cp test/plan.roc .
-          six build hello
-          grep -rx 'hello from six' .out/store
+          six build hello -v | tee log
+          if grep '^building ' log; then exit 1; fi
+          grep -x 'hello from six' result/log
 
   wrong-checksum:
     runs-on: ubuntu-latest
