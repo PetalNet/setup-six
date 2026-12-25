@@ -102,15 +102,20 @@ export async function start({ results, token, scratch, secret, writable, log = c
       return response.writeHead(201).end()
     }
     if (request.method !== 'GET') return response.writeHead(405).end()
+    let size, body
     try {
       if (Date.now() < limitedUntil || !(await download(name, file))) {
         counts.missed++
         return response.writeHead(404).end()
       }
       counts.found++
-      response.writeHead(200, { 'content-length': (await stat(file)).size })
-      await pipeline(createReadStream(file), response)
+      size = (await stat(file)).size
+      body = createReadStream(file)
+      response.writeHead(200, { 'content-length': size })
+      await pipeline(body, response)
     } catch (error) {
+      // Six hangs up once it has the last byte, which can be before the stream ends.
+      if (body && body.bytesRead === size) return
       if (error.status === 429) limitedUntil = Date.now() + Math.max(error.wait, 5) * 1000
       log(`cannot restore ${name}: ${error.message}`)
       if (!response.headersSent) response.writeHead(502).end()

@@ -3,10 +3,10 @@ description: Installs Six and keeps its results in GitHub's cache.
 inputs:
   version:
     description: A release tag of PetalNet/six-releases. Set sha256 with it.
-    default: 2026.12.24-61db3cb
+    default: 2026.12.25-7b7bec9
   sha256:
     description: The SHA-256 of that release's six-x86_64-linux.
-    default: e139519b6d6f35d226519ce9f1bb10f7c4a3f37b04b3e9991caaa8b6fff9101d
+    default: e80079df50f849bbcedb91b79bdadf7fad4643771a3aadac236e3c4d0d64d736
   cache:
     description: Whether to keep each result in GitHub's cache.
     default: "true"
