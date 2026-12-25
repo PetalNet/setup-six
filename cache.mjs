@@ -31,6 +31,9 @@ async function check(response) {
 export async function start({ results, token, scratch, secret, writable, log = console.log }) {
   await mkdir(scratch, { recursive: true })
   const counts = { found: 0, missed: 0, saved: 0, failed: 0 }
+  // Six can ask for the start of a result and later for all of it.
+  const counted = new Set()
+  const links = new Map()
   const uploads = []
   let next = 0
   let limitedUntil = 0
@@ -42,12 +45,30 @@ export async function start({ results, token, scratch, secret, writable, log = c
     return (await check(response)).json()
   }
 
-  async function download(name, file) {
+  async function find(name) {
+    const known = links.get(name)
+    // GitHub's links work for 10 minutes.
+    if (known && Date.now() < known.until) return known.link
+    const until = Date.now() + 5 * 60_000
     // The cache also matches the start of a key.
     const found = await call('GetCacheEntryDownloadURL', { key: name, restore_keys: [], version })
-    if (!found.ok || found.matched_key !== name) return false
-    await pipeline(Readable.fromWeb((await check(await fetch(found.signed_download_url))).body), createWriteStream(file))
-    return true
+    if (!found.ok || found.matched_key !== name) return
+    links.set(name, { link: found.signed_download_url, until })
+    return found.signed_download_url
+  }
+
+  /** Returns the status of the answer, whose body is then in `file`. */
+  async function download(name, range, file) {
+    const link = await find(name)
+    if (!link) return 404
+    const response = await check(await fetch(link, { headers: range ? { range } : {} }))
+    await pipeline(Readable.fromWeb(response.body), createWriteStream(file))
+    return response.status
+  }
+
+  function count(name, what) {
+    if (!counted.has(name)) counts[what]++
+    counted.add(name)
   }
 
   async function save(name, file) {
@@ -104,14 +125,15 @@ export async function start({ results, token, scratch, secret, writable, log = c
     if (request.method !== 'GET') return response.writeHead(405).end()
     let size, body
     try {
-      if (Date.now() < limitedUntil || !(await download(name, file))) {
-        counts.missed++
+      const status = Date.now() < limitedUntil ? 404 : await download(name, request.headers.range, file)
+      if (status === 404) {
+        count(name, 'missed')
         return response.writeHead(404).end()
       }
-      counts.found++
+      count(name, 'found')
       size = (await stat(file)).size
       body = createReadStream(file)
-      response.writeHead(200, { 'content-length': size })
+      response.writeHead(status, { 'content-length': size })
       await pipeline(body, response)
     } catch (error) {
       // Six hangs up once it has the last byte, which can be before the stream ends.

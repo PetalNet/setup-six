@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: PetalNet/setup-six@v3
+      - uses: PetalNet/setup-six@v4
         with:
           infer: true
 ```
@@ -39,10 +39,10 @@ It needs an x86-64 Linux runner and a `plan.roc` at the root of the repository.
 ## Cache
 
 The action keeps each result as an entry of its own in GitHub's cache. A run
-downloads the results that it needs and saves the ones that it makes, even if the
-job fails later. GitHub deletes entries that no run has used for 7 days, and the
-least recently used ones once a repository has more than 10 GB. So there is
-nothing to clean up.
+looks up every result, downloads the files of those that it uses, and saves the
+ones that it makes, even if the job fails later. GitHub deletes entries that no
+run has used for 7 days, and the least recently used ones once a repository has
+more than 10 GB. So there is nothing to clean up.
 
 A pull request reads what the default branch saved. GitHub keeps what it saves
 apart, so only later runs of the same pull request can read it. The action uses
