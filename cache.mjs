@@ -12,7 +12,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 // Change this if the meaning of an entry changes. Six's keys cover its own changes.
 const version = createHash('sha256').update('setup-six result v1').digest('hex')
 // GitHub takes 200 new entries a minute from a repository, which other jobs share.
-const interval = 60_000 / 150
+const minute = 60_000
+const perMinute = 180
 // Six first asks for this much of a result, which says what its files are. The
 // index is one entry that holds these starts, so that a run need not look up
 // every result: GitHub limits the lookups of a repository.
@@ -46,7 +47,8 @@ export async function start({ results, token, scratch, secret, writable, job, lo
   const starts = new Map()
   const used = new Set()
   let learned = 0
-  let next = 0
+  // When each of the last uploads starts, the newest last.
+  const starting = []
   let limitedUntil = 0
 
   async function call(method, body) {
@@ -138,8 +140,11 @@ export async function start({ results, token, scratch, secret, writable, job, lo
   async function upload(name, file) {
     try {
       for (let attempt = 0; ; attempt++) {
-        next = Math.max(Date.now(), next + interval, limitedUntil)
-        await sleep(next - Date.now())
+        const last = starting.at(-1) ?? 0
+        const room = starting.length < perMinute ? 0 : starting.shift() + minute
+        const next = Math.max(Date.now(), last, room, limitedUntil)
+        starting.push(next)
+        await sleep(Math.max(0, next - Date.now()))
         try {
           if (await save(name, file)) {
             counts.saved++

@@ -58,7 +58,7 @@ does not, because such a run can hold a stranger's code and still save entries
 for the default branch.
 
 GitHub accepts 200 new entries a minute from a repository. The action uploads at
-most 150, so a first run can wait for its uploads at the end of the job. If
+most 180, so a first run can wait for its uploads at the end of the job. If
 GitHub's cache fails, Six builds what it lacks.
 
 Set `cache: "false"` in a job that runs `six export`. Published results must not
