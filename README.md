@@ -1,6 +1,6 @@
 # setup-six
 
-Installs [Six](https://github.com/PetalNet/six-releases) on a GitHub Actions
+Installs [Six](https://github.com/PetalNet/six) on a GitHub Actions
 runner and keeps its results in GitHub's cache.
 
 ```yaml
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: PetalNet/setup-six@v4
+      - uses: PetalNet/setup-six@v0.0.1
         with:
           infer: true
 ```
@@ -31,7 +31,7 @@ It needs an x86-64 Linux runner and a `plan.roc` at the root of the repository.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `version` | the release that this action pins | A tag of `PetalNet/six-releases` |
+| `version` | the release that this action pins | A tag of `PetalNet/six` |
 | `sha256` | that release's checksum | The SHA-256 of its `six-x86_64-linux`. Set it with `version` |
 | `cache` | `true` | Whether to keep Six's results in GitHub's cache |
 | `infer` | `false` | Whether to run the plan's workflows for a push to a branch, a pull request or a schedule |

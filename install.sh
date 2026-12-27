@@ -34,7 +34,7 @@ fi
 dir=$RUNNER_TEMP/setup-six
 mkdir -p "$dir"
 curl --proto '=https' -fsSL --retry 3 -o "$dir/six" \
-  "https://github.com/PetalNet/six-releases/releases/download/$SIX_VERSION/six-x86_64-linux"
+  "https://github.com/PetalNet/six/releases/download/$SIX_VERSION/six-x86_64-linux"
 echo "$SIX_SHA256  $dir/six" | sha256sum -c --quiet
 chmod 755 "$dir/six"
 echo "$dir" >>"$GITHUB_PATH"

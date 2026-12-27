@@ -111,13 +111,13 @@ export async function start({ results, token, scratch, secret, writable, job, lo
     }
   }
 
-  /** Returns the status of the answer, whose body is then in `file`. */
+  /** Puts that part of a result in `file`, or returns false if GitHub lacks it. */
   async function download(name, range, file) {
     const link = await find(name)
-    if (!link) return 404
-    const response = await check(await fetch(link, { headers: range ? { range } : {} }))
+    if (!link) return false
+    const response = await check(await fetch(link, { headers: { range } }))
     await pipeline(Readable.fromWeb(response.body), createWriteStream(file))
-    return response.status
+    return true
   }
 
   function count(name, what) {
@@ -191,12 +191,11 @@ export async function start({ results, token, scratch, secret, writable, job, lo
     if (start && (peek || start.bytes.length < head)) {
       count(name, 'found')
       used.add(name)
-      return response.writeHead(range ? 206 : 200, { 'content-length': start.bytes.length }).end(start.bytes)
+      return response.writeHead(206, { 'content-length': start.bytes.length }).end(start.bytes)
     }
     let size, body
     try {
-      const status = await download(name, range, file)
-      if (status === 404) {
+      if (!(await download(name, range, file))) {
         starts.delete(name)
         count(name, 'missed')
         return response.writeHead(404).end()
@@ -205,7 +204,7 @@ export async function start({ results, token, scratch, secret, writable, job, lo
       if (!start) await learn(name, file)
       size = (await stat(file)).size
       body = createReadStream(file)
-      response.writeHead(status, { 'content-length': size })
+      response.writeHead(206, { 'content-length': size })
       await pipeline(body, response)
     } catch (error) {
       // Six hangs up once it has the last byte, which can be before the stream ends.
