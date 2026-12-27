@@ -39,10 +39,16 @@ It needs an x86-64 Linux runner and a `plan.roc` at the root of the repository.
 ## Cache
 
 The action keeps each result as an entry of its own in GitHub's cache. A run
-looks up every result, downloads the files of those that it uses, and saves the
-ones that it makes, even if the job fails later. GitHub deletes entries that no
-run has used for 7 days, and the least recently used ones once a repository has
-more than 10 GB. So there is nothing to clean up.
+downloads the files of the results that it uses, and saves the results that it
+makes, even if the job fails later. GitHub deletes entries that no run has used
+for 7 days, and the least recently used ones once a repository has more than
+10 GB. So there is nothing to clean up.
+
+GitHub limits how often a repository can look up entries. So each job also keeps
+an index, one entry with the first 64 KiB of every result it used. It looks up
+only the results that the index lacks and the larger ones whose files it needs.
+Once a day it looks up each result again, so that GitHub does not delete it as
+unused. A job that uses fewer than 100 results has no index.
 
 A pull request reads what the default branch saved. GitHub keeps what it saves
 apart, so only later runs of the same pull request can read it. The action uses
