@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: PetalNet/setup-six@v0.0.2
+      - uses: PetalNet/setup-six@v0.0.3
         with:
           infer: true
 ```
